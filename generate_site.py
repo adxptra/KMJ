@@ -22,7 +22,7 @@ DEFAULT_DRIVE_URL = (
     "https://drive.google.com/drive/u/0/folders/1TnI0MrCrQOJ_Q-rEE8JaCykNmc575iT7"
 )
 
-PICKER_USERS = ["Ade", "Toto", "Picker 3", "Picker 4"]
+PICKER_USERS = ["Ade", "Amal", "Angga", "Farhan", "Hera", "Toto", "RizChan"]
 
 if PASSCODE:
     print("Login gate enabled (SHA-256 hash embedded in index.html).")
