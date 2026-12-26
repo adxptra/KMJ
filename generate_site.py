@@ -326,6 +326,7 @@ __PICKER_OPTIONS__
       <span class="muted" id="activePickerBadge" style="color:#cbd5e1;"></span>
       <div id="toast" class="toast">Tersimpan</div>
       <button type="button" class="small" onclick="openAllFpGallery()">Galeri Semua FP PNG</button>
+      <a href="help.html" target="_blank" rel="noopener" style="text-decoration:none;"><button type="button" class="small" title="Buka Panduan Penggunaan">? Bantuan</button></a>
       <button type="button" class="small" id="lockBtn" style="display:none;" onclick="lockGate()">Kunci</button>
     </div>
   </header>
@@ -1467,3 +1468,4 @@ html = (
 with open("index.html", "w", encoding="utf-8") as f:
     f.write(html)
 print("Saved index.html (ready for GitHub Pages)")
+
