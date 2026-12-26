@@ -340,7 +340,7 @@
     const EXPECTED_HASH = "ba1b0c317753b087455563dd6417bb1046ce2cf79f2a659c54302bd33c7ead53";
     const GAS_URL = "https://script.google.com/macros/s/AKfycbzu-SVyQWuZK4Z4-6ECmDrq5zk_5hn_nXtpthDgLEv2XGvjx7s6DSuKYOlrhPwCjo6nGA/exec";
     const DEFAULT_DRIVE_URL = "https://drive.google.com/drive/u/0/folders/1TnI0MrCrQOJ_Q-rEE8JaCykNmc575iT7";
-    const MAX_DRIVE_UPLOAD_BYTES = 6 * 1024 * 1024;
+    const MAX_DRIVE_UPLOAD_BYTES = 3 * 1024 * 1024; // Maksimal 3 MB
     const KEY_REC = "kmj_monitoring_records_v6";
     const KEY_DRIVE = "kmj_monitoring_drive_v6";
     const KEY_AUTH = "kmj_monitoring_auth_v1";
@@ -646,10 +646,14 @@
         alert("GAS_URL belum diatur. Cek variabel KMJ_GAS_URL.");
         return false;
       }
-      if (file.size > MAX_DRIVE_UPLOAD_BYTES) {
-        alert(`File "${file.name}" > 6 MB. Silakan upload manual ke folder Google Drive.`);
-        return false;
-      }
+    if (!file.name.toLowerCase().endsWith(".pick")) {
+      alert(`Hanya file format .pick yang diizinkan ("${file.name}").`);
+      return false;
+    }
+    if (file.size >= MAX_DRIVE_UPLOAD_BYTES) {
+      alert(`File "${file.name}" berukuran >= 3 MB. Maksimal harus kurang dari 3 MB.`);
+      return false;
+    }
       const targetFolderUrl = (driveUrl.value || DEFAULT_DRIVE_URL).trim();
       const base64Data = await fileToBase64(file);
       const payload = {
@@ -682,6 +686,38 @@
       }
     }
 
+    async function deleteFileFromDrive(slot, customStamp, fileName) {
+      if (!GAS_URL || !GAS_URL.startsWith("http")) {
+        alert("GAS_URL belum diatur.");
+        return false;
+      }
+      const targetFolderUrl = (driveUrl.value || DEFAULT_DRIVE_URL).trim();
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "delete_file",
+            slot,
+            customStamp,
+            fileName: fileName || "",
+            folderId: extractFolderId(targetFolderUrl),
+          }),
+        });
+        const text = await res.text();
+        let out = {};
+        try { out = JSON.parse(text); } catch { out = { ok: false, error: text.slice(0, 200) }; }
+        if (!out.ok) {
+          alert(`Gagal hapus di Drive: ${out.error || "Unknown error"}`);
+          return false;
+        }
+        return true;
+      } catch (err) {
+        alert(`Gagal terhubung ke Apps Script: ${err.message}`);
+        return false;
+      }
+    }
+    
     window.openUploadDrive = () => {
       const targetUrl = (driveUrl.value || DEFAULT_DRIVE_URL).trim();
       if (targetUrl.startsWith("http")) window.open(targetUrl, "_blank", "noopener");
@@ -804,10 +840,12 @@
 
               return `<div class="event-upload-row ${uploadedForIdx ? "uploaded" : ""}">
                 ${statusTag}
-                <input type="file" ${!tRaw ? "disabled" : ""} style="width:105px;padding:1px;font-size:10.5px;"
-                  onchange="stageEventFile('${r.slot}', ${i}, this.files)" />
+                <input type="file" accept=".pick" ${!tRaw ? "disabled" : ""} style="width:105px;padding:1px;font-size:10.5px;"
+                    onchange="stageEventFile('${r.slot}', ${i}, this.files, this)" />
                 <button type="button" class="${btnClass}" ${(!tRaw || isUp) ? "disabled" : ""}
                   onclick="triggerEventUpload('${r.slot}', ${i})">${btnLabel}</button>
+                ${uploadedForIdx ? `<button type="button" class="small" style="color:#dc2626;border-color:#fca5a5;" ${isUp ? "disabled" : ""}
+                  onclick="deleteEventFile('${r.slot}', ${i})">Hapus</button>` : ""}
                 ${staged ? `<span class="muted" title="${staged.name}">(${staged.name.slice(0, 10)}${staged.name.length > 10 ? "…" : ""})</span>` : ""}
               </div>`;
             }).join("") +
@@ -908,20 +946,41 @@
     function stampPicker(r) {
       if (!r.picker && currentPicker) r.picker = currentPicker;
     }
-    window.setClass = (slot, field, val) => {
+
+    window.setClass = async (slot, field, val) => {
       const r = bySlot(slot); if (!r) return;
       const n = Math.max(0, parseInt(val, 10) || 0);
       r[field] = n;
       r.Total_Event = r.MEQ + r.Local + r.Regional + r.Teleseismik;
+
       if (field === "MEQ") {
         r.meqTimes = r.meqTimes.slice(0, n);
         while (r.meqTimes.length < n) r.meqTimes.push("");
       }
-      if (!r.userEdited || r.status === "Pending") {
+
+      // Jika jadi No Event (Total_Event == 0) dan masih ada file ter-upload
+      if (r.Total_Event === 0 && r.files.length > 0) {
+        const okDel = confirm(
+          `Slot ini berubah menjadi No Event (0).\nHapus juga ${r.files.length} file yang sudah ter-upload dari dashboard dan Google Drive?`
+        );
+        if (okDel) {
+          for (const fn of [...r.files]) {
+            const stamp = fn.includes("__") ? fn.split("__")[0] : "";
+            await deleteFileFromDrive(r.slot, stamp, fn);
+          }
+          r.files = [];
+          r.status = "Skip";
+          showToast("File dihapus & slot diset Skip");
+        }
+      } else if (!r.userEdited || r.status === "Pending") {
         r.status = r.Total_Event <= 0 ? "Skip" : "In Progress";
       }
-      stampPicker(r); markDirty(r); render();
+
+      stampPicker(r);
+      markDirty(r);
+      render();
     };
+
     window.setMeqTime = (slot, idx, val) => {
       const r = bySlot(slot); if (!r) return;
       r.meqTimes[idx] = val.trim();
@@ -942,9 +1001,26 @@
       r.picker = picker.trim(); markDirty(r);
     };
 
-    window.stageEventFile = (slot, idx, fileList) => {
+    window.stageEventFile = (slot, idx, fileList, inputEl) => {
       const f = fileList?.[0];
       if (!f) return;
+    
+      const isPick = f.name.toLowerCase().endsWith(".pick");
+      if (!isPick) {
+        alert(`Format tidak diizinkan: "${f.name}"\nHanya file dengan ekstensi .pick yang boleh diupload.`);
+        if (inputEl) inputEl.value = "";
+        pendingEventFiles.delete(`${slot}__#${idx}`);
+        return;
+      }
+    
+      if (f.size >= MAX_DRIVE_UPLOAD_BYTES) {
+        const mb = (f.size / (1024 * 1024)).toFixed(2);
+        alert(`Ukuran file terlalu besar (${mb} MB).\nMaksimal ukuran file kurang dari 3 MB.`);
+        if (inputEl) inputEl.value = "";
+        pendingEventFiles.delete(`${slot}__#${idx}`);
+        return;
+      }
+    
       pendingEventFiles.set(`${slot}__#${idx}`, f);
       render();
     };
@@ -991,14 +1067,60 @@
       }
       render();
     };
-
-    window.removeFile = (slot, idx) => {
+    
+    window.deleteEventFile = async (slot, idx) => {
       const r = bySlot(slot); if (!r) return;
-      r.files.splice(idx, 1);
-      if (r.files.length === 0 && r.status === "Done") {
-        r.status = r.Total_Event <= 0 ? "Skip" : "In Progress";
+      const rawTime = (r.meqTimes[idx] || "").trim();
+      if (!rawTime) return;
+
+      const hhmmss = cleanHHMMSS(rawTime, r.timeCompact);
+      const stamp = `${r.dateCompact}_${hhmmss}`;
+      const existing = r.files.find(fn => fn.startsWith(`${stamp}__`));
+      if (!existing) return;
+
+      if (!confirm(`Hapus file "${existing}" dari dashboard dan Google Drive?`)) return;
+
+      const key = `${slot}__#${idx}`;
+      uploadingKeys.add(key);
+      render();
+
+      const ok = await deleteFileFromDrive(slot, stamp, existing);
+      uploadingKeys.delete(key);
+
+      if (ok) {
+        r.files = r.files.filter(name => !name.startsWith(`${stamp}__`));
+        if (r.files.length === 0 && r.status === "Done") {
+          r.status = r.Total_Event <= 0 ? "Skip" : "In Progress";
+        }
+        markDirty(r);
+        await pushCloudProgress();
+        showToast(`#${idx + 1} dihapus`);
       }
-      markDirty(r); render();
+      render();
+    };
+    
+    window.removeFile = async (slot, idx) => {
+      const r = bySlot(slot); if (!r) return;
+      const targetName = r.files[idx];
+      if (!targetName) return;
+
+      if (!confirm(`Hapus file "${targetName}" dari dashboard dan Google Drive?`)) return;
+
+      const stamp = targetName.includes("__") ? targetName.split("__")[0] : "";
+      const ok = await deleteFileFromDrive(r.slot, stamp, targetName);
+
+      if (ok) {
+        r.files.splice(idx, 1);
+        if (r.files.length === 0 && r.status === "Done") {
+          r.status = r.Total_Event <= 0 ? "Skip" : "In Progress";
+        }
+        markDirty(r);
+        await pushCloudProgress();
+        render();
+        showToast(`File "${targetName}" dihapus dari Drive`);
+      } else {
+        alert("Gagal menghapus file di Google Drive. Pastikan Code.gs sudah ter-deploy ulang (New version).");
+      }
     };
 
     importJsonBtn.onclick = () => importJsonInput.click();
