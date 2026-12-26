@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>KMJ-monitoring — MEQ Monitoring & FP Detection</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --line: #e2e8f0;
@@ -30,6 +31,23 @@
     .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; }
     .kpi .label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
     .kpi .val { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .tab-btn {
+      padding: 8px 16px; border: 1px solid var(--line); background: #fff;
+      border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .chart-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 14px; margin-bottom: 14px;
+    }
+    .chart-card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px;
+    }
+    .chart-card h3 { margin: 0 0 10px; font-size: 14px; color: #334155; }
+    .chart-box { position: relative; height: 260px; }
     .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
     .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     input, select, button {
@@ -167,76 +185,118 @@
   <div class="container">
     <div class="kpis" id="kpis"></div>
 
-    <div class="panel">
-      <div class="bar">
-        <select id="slotScope">
-          <option value="all">Semua Slot (Full Grid)</option>
-          <option value="event_only">Hanya Slot Ada Event (>0)</option>
-          <option value="has_fp">Hanya Slot Ada PNG FP_Detection</option>
-          <option value="edited_only">Hanya Update User Baru</option>
-        </select>
-        <select id="prioFilter">
-          <option value="">Semua Prioritas</option>
-          <option value="P1-Regional">P1-Regional</option>
-          <option value="P2-Local">P2-Local</option>
-          <option value="P3-MEQ">P3-MEQ</option>
-          <option value="P4-Teleseismik">P4-Teleseismik</option>
-          <option value="P0-NoEvent">P0-NoEvent</option>
-        </select>
-        <select id="statusFilter">
-          <option value="">Semua Status</option>
-          <option value="In Progress">In Progress</option>
-          <option value="Done">Done</option>
-          <option value="Skip">Skip</option>
-          <option value="Pending">Pending</option>
-        </select>
-        <input id="dateFilter" type="date" title="Pilih tanggal slot" />
-        <select id="timeSlotFilter" title="Pilih slot waktu 10 menit">
-          <option value="">Semua Slot 10 Menit</option>
-        </select>
-        <button type="button" class="small" id="clearDateTimeBtn">Reset Tgl/Jam</button>
-        <input id="searchInput" type="search" placeholder="Cari slot / tanggal / waktu / file..." style="min-width:210px;" />
-        <label style="font-size:12px;display:flex;align-items:center;gap:5px;">
-          Drive:
-          <input id="driveUrl" type="url" size="24" placeholder="https://drive.google.com/..." />
-        </label>
-        <button id="openDriveBtn" type="button">Buka Drive</button>
-        <button id="importJsonBtn" type="button">Import Progress JSON</button>
-        <input id="importJsonInput" type="file" accept=".json" style="display:none;" />
-        <button id="exportCatalogBtn" type="button">Export CSV</button>
-        <button id="syncCloudBtn" type="button">Sync Cloud</button>
-        <button id="exportProgressBtn" class="primary" type="button">Export Progress JSON</button>
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tabBtnMonitoring" onclick="switchTab('monitoring')">Monitoring & Upload</button>
+      <button type="button" class="tab-btn" id="tabBtnRecap" onclick="switchTab('recap')">Rekapitulasi & Grafik</button>
+    </div>
+
+    <div id="paneMonitoring" class="tab-pane active">
+      <div class="panel">
+        <div class="bar">
+          <select id="slotScope">
+            <option value="all">Semua Slot (Full Grid)</option>
+            <option value="event_only">Hanya Slot Ada Event (>0)</option>
+            <option value="has_fp">Hanya Slot Ada PNG FP_Detection</option>
+            <option value="edited_only">Hanya Update User Baru</option>
+          </select>
+          <select id="prioFilter">
+            <option value="">Semua Prioritas</option>
+            <option value="P1-Regional">P1-Regional</option>
+            <option value="P2-Local">P2-Local</option>
+            <option value="P3-MEQ">P3-MEQ</option>
+            <option value="P4-Teleseismik">P4-Teleseismik</option>
+            <option value="P0-NoEvent">P0-NoEvent</option>
+          </select>
+          <select id="statusFilter">
+            <option value="">Semua Status</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Done">Done</option>
+            <option value="Skip">Skip</option>
+            <option value="Pending">Pending</option>
+          </select>
+          <input id="dateFilter" type="date" title="Pilih tanggal slot" />
+          <select id="timeSlotFilter" title="Pilih slot waktu 10 menit">
+            <option value="">Semua Slot 10 Menit</option>
+          </select>
+          <button type="button" class="small" id="clearDateTimeBtn">Reset Tgl/Jam</button>
+          <input id="searchInput" type="search" placeholder="Cari slot / tanggal / waktu / file..." style="min-width:210px;" />
+          <label style="font-size:12px;display:flex;align-items:center;gap:5px;">
+            Drive:
+            <input id="driveUrl" type="url" size="24" placeholder="https://drive.google.com/..." />
+          </label>
+          <button id="openDriveBtn" type="button">Buka Drive</button>
+          <button id="importJsonBtn" type="button">Import Progress JSON</button>
+          <input id="importJsonInput" type="file" accept=".json" style="display:none;" />
+          <button id="exportCatalogBtn" type="button">Export CSV</button>
+          <button id="syncCloudBtn" type="button">Sync Cloud</button>
+          <button id="exportProgressBtn" class="primary" type="button">Export Progress JSON</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Slot Waktu</th>
+              <th>Prioritas</th>
+              <th>FP Detection (PNG)</th>
+              <th>MEQ</th>
+              <th>Local</th>
+              <th>Regional</th>
+              <th>Tele</th>
+              <th>Total</th>
+              <th>List Waktu MEQ</th>
+              <th>Status</th>
+              <th>Picker</th>
+              <th>Upload per Event (#1, #2, #3...)</th>
+              <th>Folder Lokal</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="pager">
+        <div id="pageInfo" class="muted"></div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="small" id="prevPage">← Prev</button>
+          <button type="button" class="small" id="nextPage">Next →</button>
+        </div>
       </div>
     </div>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Slot Waktu</th>
-            <th>Prioritas</th>
-            <th>FP Detection (PNG)</th>
-            <th>MEQ</th>
-            <th>Local</th>
-            <th>Regional</th>
-            <th>Tele</th>
-            <th>Total</th>
-            <th>List Waktu MEQ</th>
-            <th>Status</th>
-            <th>Picker</th>
-            <th>Upload per Event (#1, #2, #3...)</th>
-            <th>Folder Lokal</th>
-          </tr>
-        </thead>
-        <tbody id="tbody"></tbody>
-      </table>
-    </div>
+    <div id="paneRecap" class="tab-pane">
+      <div class="chart-grid">
+        <div class="chart-card">
+          <h3>Status Slot Keseluruhan</h3>
+          <div class="chart-box"><canvas id="chartStatus"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Progress MEQ per Tanggal (Done vs Sisa)</h3>
+          <div class="chart-box"><canvas id="chartDaily"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3>Progress per Picker</h3>
+          <div class="chart-box"><canvas id="chartPicker"></canvas></div>
+        </div>
+      </div>
 
-    <div class="pager">
-      <div id="pageInfo" class="muted"></div>
-      <div style="display:flex;gap:6px;">
-        <button type="button" class="small" id="prevPage">← Prev</button>
-        <button type="button" class="small" id="nextPage">Next →</button>
+      <div class="panel">
+        <h3 style="margin:0 0 8px;font-size:14px;">Tabel Rekapitulasi MEQ per Tanggal</h3>
+        <div style="overflow:auto;max-height:360px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Total Event MEQ</th>
+                <th>Sudah Upload (Done)</th>
+                <th>Belum Upload (In Progress)</th>
+                <th>% Progress</th>
+              </tr>
+            </thead>
+            <tbody id="recapTbody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
@@ -294,6 +354,10 @@
     let modalList = [];
     let modalIdx = 0;
     let currentPicker = "";
+
+    let chartStatusInst = null;
+    let chartDailyInst = null;
+    let chartPickerInst = null;
 
     (function populateTenMinSlots() {
       for (let m = 0; m < 24 * 60; m += 10) {
@@ -781,6 +845,10 @@
       pageInfo.textContent = `Menampilkan ${filtered.length ? start + 1 : 0}–${Math.min(start + PAGE_SIZE, filtered.length)} dari ${filtered.length} slot (Halaman ${currentPage}/${totalPages})`;
       prevPage.disabled = currentPage <= 1;
       nextPage.disabled = currentPage >= totalPages;
+
+      if (paneRecap.classList.contains("active")) {
+        renderRecapCharts();
+      }
     }
 
     window.copyEncodedPath = enc => {
@@ -1006,6 +1074,105 @@
       el.onchange = () => { currentPage = 1; render(); };
     });
     searchInput.oninput = () => { currentPage = 1; render(); };
+
+    window.switchTab = (name) => {
+      const isRecap = name === "recap";
+      tabBtnMonitoring.classList.toggle("active", !isRecap);
+      tabBtnRecap.classList.toggle("active", isRecap);
+      paneMonitoring.classList.toggle("active", !isRecap);
+      paneRecap.classList.toggle("active", isRecap);
+      if (isRecap) renderRecapCharts();
+    };
+
+    function renderRecapCharts() {
+      if (typeof Chart === "undefined") return;
+
+      const statusCounts = { "Done": 0, "In Progress": 0, "Skip": 0, "Pending": 0 };
+      records.forEach(r => {
+        statusCounts[r.status] = (statusCounts[r.status] || 0) + 1;
+      });
+
+      if (chartStatusInst) chartStatusInst.destroy();
+      chartStatusInst = new Chart(document.getElementById("chartStatus"), {
+        type: "doughnut",
+        data: {
+          labels: Object.keys(statusCounts),
+          datasets: [{
+            data: Object.values(statusCounts),
+            backgroundColor: ["#22c55e", "#f59e0b", "#94a3b8", "#cbd5e1"],
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      const byDate = new Map();
+      records.forEach(r => {
+        if (r.MEQ <= 0) return;
+        if (!byDate.has(r.date)) byDate.set(r.date, { total: 0, done: 0 });
+        const d = byDate.get(r.date);
+        d.total += r.MEQ;
+        const uploadedCount = Math.min(r.MEQ, (r.files || []).length);
+        d.done += uploadedCount;
+      });
+
+      const dates = [...byDate.keys()].sort();
+      const doneArr = dates.map(dt => byDate.get(dt).done);
+      const leftArr = dates.map(dt => Math.max(0, byDate.get(dt).total - byDate.get(dt).done));
+
+      if (chartDailyInst) chartDailyInst.destroy();
+      chartDailyInst = new Chart(document.getElementById("chartDaily"), {
+        type: "bar",
+        data: {
+          labels: dates,
+          datasets: [
+            { label: "Done (Uploaded)", data: doneArr, backgroundColor: "#22c55e" },
+            { label: "In Progress", data: leftArr, backgroundColor: "#f59e0b" }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }
+        }
+      });
+
+      const byPicker = new Map();
+      records.forEach(r => {
+        const p = r.picker || "(Belum dipilih)";
+        if (r.Total_Event <= 0) return;
+        if (!byPicker.has(p)) byPicker.set(p, { done: 0, prog: 0 });
+        const entry = byPicker.get(p);
+        if (r.status === "Done") entry.done++;
+        else if (r.status === "In Progress") entry.prog++;
+      });
+
+      const pickers = [...byPicker.keys()];
+      if (chartPickerInst) chartPickerInst.destroy();
+      chartPickerInst = new Chart(document.getElementById("chartPicker"), {
+        type: "bar",
+        data: {
+          labels: pickers,
+          datasets: [
+            { label: "Slot Done", data: pickers.map(p => byPicker.get(p).done), backgroundColor: "#2563eb" },
+            { label: "Slot In Progress", data: pickers.map(p => byPicker.get(p).prog), backgroundColor: "#cbd5e1" }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+      });
+
+      recapTbody.innerHTML = dates.map(dt => {
+        const { total, done } = byDate.get(dt);
+        const sisa = Math.max(0, total - done);
+        const pct = total ? ((done / total) * 100).toFixed(1) : "0.0";
+        return `<tr>
+          <td><b>${dt}</b></td>
+          <td>${total}</td>
+          <td style="color:#166534;font-weight:700;">${done}</td>
+          <td style="color:#92400e;">${sisa}</td>
+          <td><b>${pct}%</b></td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="5" class="muted">Belum ada data MEQ.</td></tr>`;
+    }
 
     initAuthGate();
     render();
