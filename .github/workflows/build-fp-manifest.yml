@@ -1,0 +1,46 @@
+name: Update FP_detection Manifest
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "FP_detection/**/*.png"
+      - "FP_detection/*.png"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate fp_manifest.json
+        run: |
+          python3 - << 'EOF'
+          import os, json
+
+          folder = "FP_detection"
+          files = []
+          if os.path.isdir(folder):
+              for root, _, filenames in os.walk(folder):
+                  for fn in filenames:
+                      if fn.lower().endswith(".png"):
+                          rel = os.path.relpath(os.path.join(root, fn), folder).replace("\\", "/")
+                          files.append(rel)
+
+          files.sort()
+          with open("fp_manifest.json", "w", encoding="utf-8") as f:
+              json.dump(files, f, indent=2)
+          print(f"Updated fp_manifest.json ({len(files)} PNGs)")
+          EOF
+
+      - name: Commit & Push manifest
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add fp_manifest.json
+          git diff --cached --quiet || git commit -m "chore: update fp_manifest.json"
+          git push
