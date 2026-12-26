@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KMJ-monitoring — Documentation & Visual User Guide</title>
+  <style>
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --surface-2: #f8fafc; --text: #0f172a;
+      --muted: #64748b; --line: #e2e8f0; --primary: #2563eb; --primary-h: #1d4ed8;
+      --header-bg: #0f172a; --header-fg: #f8fafc;
+      --ok-bg: #dcfce7; --ok-fg: #166534; --ok-line: #86efac;
+      --warn-bg: #fffbeb; --warn-fg: #92400e; --warn-line: #fde68a;
+      --err-bg: #fef2f2; --err-fg: #991b1b; --err-line: #fca5a5;
+      --info-bg: #eff6ff; --info-fg: #1e3a8a; --info-line: #bfdbfe;
+      --fp-bg: #ede9fe; --fp-fg: #5b21b6;
+      --code-bg: #f1f5f9; --shadow: 0 4px 16px rgba(15,23,42,.08);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120; --surface: #111827; --surface-2: #1f2937; --text: #f1f5f9;
+      --muted: #94a3b8; --line: #293548; --primary: #3b82f6; --primary-h: #60a5fa;
+      --header-bg: #020617; --header-fg: #f8fafc;
+      --ok-bg: #052e16; --ok-fg: #86efac; --ok-line: #166534;
+      --warn-bg: #451a03; --warn-fg: #fde68a; --warn-line: #92400e;
+      --err-bg: #450a0a; --err-fg: #fca5a5; --err-line: #991b1b;
+      --info-bg: #172554; --info-fg: #bfdbfe; --info-line: #1e40af;
+      --fp-bg: #2e1065; --fp-fg: #ddd6fe;
+      --code-bg: #1e293b; --shadow: 0 6px 20px rgba(0,0,0,.45);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      margin: 0; background: var(--bg); color: var(--text); line-height: 1.6;
+      transition: background .2s, color .2s;
+    }
+
+    #readProgress {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #2563eb, #8b5cf6);
+      z-index: 120; transition: width .08s linear;
+    }
+
+    header {
+      background: var(--header-bg); color: var(--header-fg); padding: 12px 22px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      position: sticky; top: 0; z-index: 80; box-shadow: 0 2px 12px rgba(0,0,0,.28);
+    }
+    header h1 { margin: 0; font-size: 16.5px; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
+    header .sub { font-size: 11.5px; color: #94a3b8; }
+    .version-pill {
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: #1e293b; color: #38bdf8; border: 1px solid #334155;
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 7px;
+      border: 1px solid var(--line); background: var(--surface); color: var(--text);
+      text-decoration: none; cursor: pointer; white-space: nowrap; transition: all .15s;
+    }
+    .btn:hover { border-color: var(--primary); }
+    .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn.primary:hover { background: var(--primary-h); }
+    .btn.dark { background: #1e293b; color: #f8fafc; border-color: #334155; }
+    .btn.small { padding: 3px 8px; font-size: 11px; }
+    .btn.done { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-line); }
+    .btn.danger { color: #dc2626; border-color: #fca5a5; background: var(--surface); }
+    .btn-fp {
+      background: var(--fp-bg); color: var(--fp-fg); border: 1px solid #c4b5fd;
+      padding: 3px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700;
+    }
+
+    .search-wrap { position: relative; min-width: 240px; flex: 1; max-width: 340px; }
+    .search-wrap input {
+      width: 100%; padding: 7px 64px 7px 12px; border-radius: 8px;
+      border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 12.5px; outline: none;
+    }
+    .search-wrap input::placeholder { color: #94a3b8; }
+    .search-wrap input:focus { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56,189,248,.25); }
+    .search-kbd {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      font-size: 10px; color: #94a3b8; border: 1px solid #475569; border-radius: 4px;
+      padding: 1px 5px; pointer-events: none;
+    }
+    #searchStats {
+      display: none; max-width: 1460px; margin: 12px auto 0; padding: 0 18px;
+      font-size: 12.5px; color: var(--muted);
+    }
+
+    .layout {
+      max-width: 1460px; margin: 18px auto; padding: 0 18px 80px;
+      display: grid; grid-template-columns: 270px 1fr; gap: 20px; align-items: start;
+    }
+    aside {
+      position: sticky; top: 76px; background: var(--surface); border: 1px solid var(--line);
+      border-radius: 12px; padding: 14px; max-height: calc(100vh - 96px); overflow: auto;
+      box-shadow: var(--shadow);
+    }
+    aside h2 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+    aside a {
+      display: block; padding: 6px 10px; border-radius: 7px; color: var(--text);
+      text-decoration: none; font-size: 12.2px; font-weight: 500; margin-bottom: 2px;
+      border-left: 3px solid transparent; transition: all .12s;
+    }
+    aside a:hover { background: var(--surface-2); color: var(--primary); }
+    aside a.active { background: var(--info-bg); color: var(--primary); border-left-color: var(--primary); font-weight: 700; }
+
+    main { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+    section.card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+      padding: 20px 24px; scroll-margin-top: 82px; box-shadow: var(--shadow);
+    }
+    section.card.hidden-by-search { display: none; }
+    section.card h2 {
+      margin: 0 0 10px; font-size: 18px; border-bottom: 2px solid var(--line);
+      padding-bottom: 8px; display: flex; align-items: center; gap: 9px;
+    }
+    section.card h3 { margin: 16px 0 6px; font-size: 14.5px; }
+    p, ul, ol { font-size: 13.4px; margin: 6px 0 10px; }
+    code {
+      background: var(--code-bg); border: 1px solid var(--line); padding: 1px 6px;
+      border-radius: 4px; font-size: 11.7px; font-family: ui-monospace, SFMono-Regular, monospace;
+    }
+    kbd {
+      background: var(--surface-2); border: 1px solid var(--line); border-bottom-width: 2px;
+      border-radius: 4px; padding: 1px 6px; font-size: 11px; font-family: ui-monospace, monospace;
+    }
+
+    .num {
+      display: inline-flex; width: 24px; height: 24px; border-radius: 999px;
+      background: var(--primary); color: #fff; font-size: 12px; font-weight: 700;
+      align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .pin {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 17px; height: 17px; border-radius: 999px;
+      background: #ef4444; color: #fff; font-size: 9.5px; font-weight: 700;
+      margin: 0 2px; vertical-align: middle;
+    }
+    .ring { outline: 2px dashed #ef4444; outline-offset: 2px; border-radius: 6px; }
+
+    .callout {
+      padding: 11px 14px; border-radius: 9px; font-size: 12.8px; margin: 12px 0;
+      border: 1px solid var(--info-line); background: var(--info-bg); color: var(--info-fg);
+    }
+    .callout.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-fg); }
+
+    /* Visual Figure Frame (GitHub Pages Relative Assets) */
+    figure.doc-fig {
+      margin: 14px 0; border: 1px solid var(--line); border-radius: 10px;
+      overflow: hidden; background: var(--surface-2); box-shadow: var(--shadow);
+    }
+    figure.doc-fig img {
+      display: block; width: 100%; height: auto; cursor: zoom-in;
+      background: #fff; transition: opacity .15s;
+    }
+    figure.doc-fig img:hover { opacity: .95; }
+    figure.doc-fig figcaption {
+      padding: 8px 12px; font-size: 11.7px; color: var(--muted);
+      background: var(--surface); border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+    }
+    .zoom-hint { font-size: 10.5px; color: var(--primary); font-weight: 600; }
+
+    /* Lightbox Zoom Modal */
+    #imgLightbox {
+      display: none; position: fixed; inset: 0; background: rgba(2,6,23,.92);
+      z-index: 200; justify-content: center; align-items: center; padding: 20px; cursor: zoom-out;
+    }
+    #imgLightbox.active { display: flex; }
+    #imgLightbox img {
+      max-width: 96vw; max-height: 92vh; border-radius: 8px; background: #fff;
+      box-shadow: 0 20px 50px rgba(0,0,0,.6);
+    }
+
+    .code-box {
+      position: relative; background: #0f172a; color: #e2e8f0; border-radius: 8px;
+      padding: 12px 14px; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px;
+      overflow-x: auto; margin: 10px 0;
+    }
+    .code-copy {
+      position: absolute; top: 7px; right: 8px; font-size: 10.5px; font-weight: 600;
+      background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+      border-radius: 5px; padding: 3px 8px; cursor: pointer;
+    }
+    .code-copy:hover { border-color: #38bdf8; color: #38bdf8; }
+
+    /* Screenshot Mockup */
+    .shot {
+      border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+      margin: 14px 0; background: var(--surface-2); box-shadow: var(--shadow);
+    }
+    .shot-bar {
+      background: var(--surface-2); padding: 6px 12px; font-size: 11px; font-weight: 600;
+      color: var(--muted); display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--line);
+    }
+    .shot-dots { display: flex; gap: 5px; }
+    .shot-dots span { width: 9px; height: 9px; border-radius: 999px; }
+    .shot-dots span:nth-child(1) { background: #ef4444; }
+    .shot-dots span:nth-child(2) { background: #f59e0b; }
+    .shot-dots span:nth-child(3) { background: #22c55e; }
+    .shot-body { padding: 14px; overflow-x: auto; background: var(--bg); }
+    .shot-caption {
+      font-size: 11.7px; color: var(--muted); padding: 8px 12px;
+      background: var(--surface); border-top: 1px solid var(--line);
+    }
+
+    /* Tables & Filters */
+    .m-table {
+      width: 100%; border-collapse: collapse; font-size: 12px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+    }
+    .m-table th, .m-table td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+    .m-table th { background: var(--surface-2); font-size: 11.2px; white-space: nowrap; }
+    .m-table tr.hidden-row { display: none; }
+    .m-ev-row td { background: var(--warn-bg); }
+    .m-edited td { border-top: 2px solid #2563eb; border-bottom: 2px solid #2563eb; }
+    .pill-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+    .pill-tab {
+      font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--text); cursor: pointer;
+    }
+    .pill-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+    .b-P0 { background: #e2e8f0; color: #334155; }
+    .b-P1 { background: #fee2e2; color: #991b1b; }
+    .b-P2 { background: #fef3c7; color: #92400e; }
+    .b-P3 { background: #dbeafe; color: #1e40af; }
+    .b-P4 { background: #f3e8ff; color: #6b21a8; }
+
+    .ev-up-row {
+      display: flex; align-items: center; gap: 5px; font-size: 10.5px;
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; margin-bottom: 4px;
+    }
+    .ev-up-row.ok { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok-fg); }
+    .fake-file { border: 1px solid var(--line); background: var(--surface); border-radius: 4px; padding: 2px 6px; font-size: 10.5px; white-space: nowrap; }
+    .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--info-bg); border: 1px solid var(--info-line); color: var(--info-fg); border-radius: 999px; padding: 2px 7px; font-size: 10px; }
+    .toast-mock { background: var(--ok-bg); color: var(--ok-fg); border: 1px solid var(--ok-line); font-size: 10.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; display: inline-block; }
+    .modal-mock { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; max-width: 440px; margin: 0 auto; padding: 14px 16px; box-shadow: var(--shadow); font-size: 12px; }
+    .auth-bg { background: #0f172a; padding: 20px 14px; border-radius: 8px; }
+    .auth-mock { background: #fff; color: #0f172a; border-radius: 12px; max-width: 340px; margin: 0 auto; padding: 18px; box-shadow: 0 12px 28px rgba(0,0,0,.35); }
+    .lightbox-mock { background: #fff; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); max-width: 660px; margin: 0 auto; box-shadow: var(--shadow); }
+    .lb-head { padding: 8px 12px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: #0f172a; }
+    .lb-body { background: #0f172a; padding: 18px; text-align: center; }
+    .lb-wave { background: #fff; border-radius: 6px; padding: 10px; max-width: 520px; margin: 0 auto; }
+    .lb-foot { padding: 8px 12px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #475569; }
+
+    /* Charts Mockup */
+    .chart-mock-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .chart-mock { background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 12px; text-align: center; }
+    .chart-mock h4 { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+    .donut {
+      width: 108px; height: 108px; border-radius: 50%; margin: 0 auto;
+      background: conic-gradient(#22c55e 0 38%, #f59e0b 38% 68%, #94a3b8 68% 92%, #cbd5e1 92% 100%);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .donut::after {
+      content: "Progress"; width: 58px; height: 58px; border-radius: 50%;
+      background: var(--surface); display: flex; align-items: center; justify-content: center;
+      font-size: 9.5px; font-weight: 700; color: var(--muted);
+    }
+    .bars { display: flex; align-items: flex-end; justify-content: center; gap: 12px; height: 102px; }
+    .bar-col { width: 26px; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+    .bar-lbl { font-size: 9.5px; color: var(--muted); margin-top: 4px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .info-box { border: 1px solid var(--line); border-radius: 9px; padding: 12px; background: var(--surface-2); font-size: 12.5px; }
+
+    details.faq {
+      border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px;
+      margin-bottom: 8px; background: var(--surface-2);
+    }
+    details.faq summary { cursor: pointer; font-weight: 700; font-size: 13px; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    details.faq summary::after { content: "+"; font-size: 16px; color: var(--primary); }
+    details.faq[open] summary::after { content: "−"; }
+    details.faq p { margin: 8px 0 0; font-size: 12.8px; color: var(--muted); }
+
+    .check-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+    .check-item:hover { background: var(--surface-2); }
+    .check-item input:checked + span { text-decoration: line-through; color: var(--muted); }
+
+    #topBtn {
+      position: fixed; right: 20px; bottom: 20px; display: none; z-index: 90;
+      width: 40px; height: 40px; border-radius: 999px; border: none;
+      background: var(--primary); color: #fff; font-size: 18px; font-weight: 700;
+      cursor: pointer; box-shadow: 0 6px 18px rgba(37,99,235,.4);
+    }
+    #helpToast {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+      background: #0f172a; color: #f8fafc; padding: 8px 16px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; display: none; z-index: 110;
+    }
+
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { position: static; max-height: none; }
+      .search-wrap { max-width: 100%; order: 3; width: 100%; }
+    }
+    @media print {
+      #readProgress, header, aside, #topBtn, .search-wrap, .pill-tabs, .zoom-hint { display: none !important; }
+      .layout { display: block; margin: 0; padding: 0; }
+      section.card { box-shadow: none; break-inside: avoid; border: 1px solid #cbd5e1; margin-bottom: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="readProgress"></div>
+
+  <header>
+    <div>
+      <h1>KMJ-monitoring Docs <span class="version-pill">v4.1</span></h1>
+      <div class="sub">Panduan Lengkap Bergambar (PNG Assets + Interactive Mockups)</div>
+    </div>
+
+    <div class="search-wrap">
+      <input id="docSearch" type="search" placeholder="Cari tutorial, tombol, error, .pick..." aria-label="Cari dokumentasi" />
+      <span class="search-kbd">Ctrl K</span>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button type="button" class="btn dark small" id="themeToggle" title="Ganti Dark/Light Mode">🌙 Dark</button>
+      <button type="button" class="btn dark small" onclick="window.print()">🖨 Cetak / PDF</button>
+      <a href="index.html" class="btn primary small">← Kembali ke Dashboard</a>
+    </div>
+  </header>
+
+  <div id="searchStats"></div>
+
+  <div class="layout">
+    <aside id="sidebarNav">
+      <h2>Navigasi Panduan</h2>
+      <a href="#quickstart" class="active">1. Alur Kerja & Checklist</a>
+      <a href="#login-gate">2. Gate Login & Pilih Picker</a>
+      <a href="#arsitektur">3. Overview Dashboard (PNG)</a>
+      <a href="#kamus-tombol">4. Kamus Lengkap Tombol</a>
+      <a href="#prioritas">5. Prioritas & Format Nama</a>
+      <a href="#fp-png">6. Panel Filter & Lightbox PNG</a>
+      <a href="#upload">7. Siklus Upload <code>.pick</code> (PNG)</a>
+      <a href="#rekap">8. Tab Rekapitulasi & Grafik</a>
+      <a href="#sync-backup">9. Detail Perilaku & Fitur Kecil</a>
+      <a href="#faq">10. FAQ & Troubleshooting</a>
+    </aside>
+
+    <main>
+      <!-- 1. ALUR KERJA (assets/01-workflow.png) -->
+      <section class="card doc-section" id="quickstart">
+        <h2><span class="num">1</span> Diagram Alur Kerja Utama & Checklist</h2>
+        <p>Ikuti alur standar berikut dari login picker hingga auto-sync ke Google Sheets & Google Drive:</p>
+
+        <figure class="doc-fig">
+          <img src="assets/01-workflow.png" alt="Diagram Alur Kerja KMJ-monitoring" onclick="openLightbox(this.src)" />
+          <figcaption>
+            <span>Visual 1 — Diagram alur kerja lengkap KMJ-monitoring (<code>assets/01-workflow.png</code>).</span>
+            <span class="zoom-hint">🔍 Klik gambar untuk zoom</span>
+          </figcaption>
+        </figure>
+
+        <div class="info-box">
+          <label class="check-item"><input type="checkbox" /> <span>Login menggunakan nama picker Anda dan passcode tim.</span></label>
+          <label class="check-item"><input type="checkbox" /> <span>Klik tombol <b>Sync Cloud</b> satu kali untuk menarik update terbaru tim.</span></label>
+          <label class="check-item"><input type="checkbox" /> <span>Atur scope filter ke <b>Hanya Slot Ada Event (>0)</b> + status <b>In Progress</b>.</span></label>
+          <label class="check-item"><input type="checkbox" /> <span>Pastikan file yang akan diupload berekstensi <code>.pick</code> dan berukuran <b>kurang dari 3 MB</b>.</span></label>
+          <label class="check-item"><input type="checkbox" /> <span>Isi waktu kejadian (<code>HH:MM:SS</code>) pada kolom <b>List Waktu MEQ</b> sebelum upload.</span></label>
+        </div>
+      </section>
+
+      <!-- 2. GATE LOGIN -->
+      <section class="card doc-section" id="login-gate">
+        <h2><span class="num">2</span> Gate Login & Pilih Nama Picker</h2>
+        <div class="shot">
+          <div class="shot-bar">
+            <div class="shot-dots"><span></span><span></span><span></span></div>
+            <span>Visual 2 — Screenshot Gate Login (authGate)</span>
+            <span>SHA-256 + 7 Picker</span>
+          </div>
+          <div class="shot-body">
+            <div class="auth-bg">
+              <div class="auth-mock">
+                <div style="font-weight:700;font-size:15px;">KMJ-monitoring Access</div>
+                <div style="font-size:11px;color:#64748b;margin-top:2px;">Pilih user dan masukkan passcode tim.</div>
+                <div style="font-size:11px;font-weight:600;margin-top:10px;margin-bottom:3px;">Pilih User / Picker <span class="pin">1</span></div>
+                <div class="fake-file" style="padding:6px 8px;">Ade / Amal / Angga / Farhan / Hera / Toto / RizChan ▾</div>
+                <div style="font-size:11px;font-weight:600;margin-top:10px;margin-bottom:3px;">Passcode Tim <span class="pin">2</span></div>
+                <div class="fake-file" style="padding:6px 8px;">••••••••</div>
+                <div style="text-align:right;margin-top:12px;">
+                  <span class="btn primary small">Masuk Dashboard</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="shot-caption"><span class="pin">1</span> Nama picker dari dropdown otomatis mengisi kolom <b>Picker</b> saat Anda mengedit slot yang masih kosong. <span class="pin">2</span> Passcode diverifikasi menggunakan hash <b>SHA-256</b> di sisi browser.</div>
+        </div>
+      </section>
+
+      <!-- 3. DASHBOARD OVERVIEW (assets/02-dashboard-overview.png) -->
+      <section class="card doc-section" id="arsitektur">
+        <h2><span class="num">3</span> Tampilan Utama Dashboard, 5 KPI & Navigasi</h2>
+        <p>Kenali setiap komponen utama dashboard mulai dari Header, 5 Kartu KPI, Tab Navigasi, Toolbar Filter, hingga Tabel Monitoring:</p>
+
+        <figure class="doc-fig">
+          <img src="assets/02-dashboard-overview.png" alt="Tampilan Utama Dashboard KMJ-monitoring" onclick="openLightbox(this.src)" />
+          <figcaption>
+            <span>Visual 3 — Anotasi tampilan utama dashboard (<code>assets/02-dashboard-overview.png</code>).</span>
+            <span class="zoom-hint">🔍 Klik gambar untuk zoom</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- 4. KAMUS TOMBOL -->
+      <section class="card doc-section" id="kamus-tombol">
+        <h2><span class="num">4</span> Kamus Lengkap Semua Tombol & Fungsinya</h2>
+        <div class="pill-tabs" id="btnCategoryTabs">
+          <button type="button" class="pill-tab active" data-cat="all">Semua</button>
+          <button type="button" class="pill-tab" data-cat="header">Header</button>
+          <button type="button" class="pill-tab" data-cat="filter">Panel Filter</button>
+          <button type="button" class="pill-tab" data-cat="upload">Upload & Hapus</button>
+        </div>
+
+        <table class="m-table" id="btnRefTable">
+          <thead>
+            <tr><th>Kategori</th><th>Tombol</th><th>Fungsi Detail</th></tr>
+          </thead>
+          <tbody>
+            <tr data-cat="header"><td>Header</td><td><span class="btn small">Galeri Semua FP PNG</span></td><td>Membuka lightbox seluruh PNG di <code>fp_manifest.json</code> (panah <kbd>←</kbd>/<kbd>→</kbd>).</td></tr>
+            <tr data-cat="header"><td>Header</td><td><span class="btn small">Kunci</span></td><td>Keluar dari sesi picker aktif dan kembali ke gate passcode SHA-256.</td></tr>
+            <tr data-cat="filter"><td>Panel Filter</td><td><span class="btn small">Reset Tgl/Jam</span></td><td>Mengosongkan filter tanggal & slot 10 menit lalu kembali ke halaman 1.</td></tr>
+            <tr data-cat="filter"><td>Panel Filter</td><td><span class="btn small">Buka Drive</span></td><td>Membuka folder Google Drive proyek di tab baru.</td></tr>
+            <tr data-cat="filter"><td>Panel Filter</td><td><span class="btn small">Import Progress JSON</span></td><td>Memulihkan progres dari file backup JSON lalu otomatis push ke Google Sheets.</td></tr>
+            <tr data-cat="filter"><td>Panel Filter</td><td><span class="btn small">Export CSV</span></td><td>Mengunduh tabel klasifikasi terbaru sebagai <code>Event_Classification_updated.csv</code>.</td></tr>
+            <tr data-cat="filter"><td>Panel Filter</td><td><span class="btn small">Sync Cloud</span></td><td>Push perubahan lokal tertunda + pull data terbaru dari Google Sheets.</td></tr>
+            <tr data-cat="filter"><td>Panel Filter</td><td><span class="btn primary small">Export Progress JSON</span></td><td>Backup instan seluruh slot yang telah diedit / diupload.</td></tr>
+            <tr data-cat="upload"><td>Upload</td><td><span class="btn-fp">Lihat PNG</span></td><td>Membuka preview waveform PNG yang cocok dengan slot waktu tersebut.</td></tr>
+            <tr data-cat="upload"><td>Upload</td><td><span class="btn primary small">Upload</span></td><td>Mengunggah file <code>.pick</code> (< 3 MB) dengan prefix <code>YYYYMMDD_HHMMSS__</code>.</td></tr>
+            <tr data-cat="upload"><td>Upload</td><td><span class="btn done small">Ganti</span></td><td>Menimpa file event lama; file lama ber-prefix sama otomatis masuk <b>Trash Drive</b>.</td></tr>
+            <tr data-cat="upload"><td>Upload</td><td><span class="btn danger small">Hapus</span></td><td>Menghapus file event dari dashboard <b>dan</b> memindahkannya ke Trash Drive.</td></tr>
+            <tr data-cat="upload"><td>Upload</td><td><span class="chip">file.pick <b style="color:#dc2626;">×</b></span></td><td>Menghapus file terkait dari dashboard <b>dan</b> Google Drive (sama seperti Hapus).</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 5. PRIORITAS -->
+      <section class="card doc-section" id="prioritas">
+        <h2><span class="num">5</span> Badge Prioritas & Format Penamaan File</h2>
+        <div class="grid-2">
+          <div class="info-box">
+            <b>Prioritas Otomatis</b>
+            <ul style="margin:6px 0 0;padding-left:16px;">
+              <li><span class="badge b-P1">P1-Regional</span> — <code>Regional > 0</code></li>
+              <li><span class="badge b-P2">P2-Local</span> — <code>Local > 0</code></li>
+              <li><span class="badge b-P3">P3-MEQ</span> — <code>MEQ > 0</code></li>
+              <li><span class="badge b-P4">P4-Teleseismik</span> — <code>Teleseismik > 0</code></li>
+              <li><span class="badge b-P0">P0-NoEvent</span> — <code>Total_Event = 0</code></li>
+            </ul>
+          </div>
+          <div class="info-box">
+            <b>Format Penamaan File di Drive</b>
+            <div class="code-box" style="margin:8px 0 0;">
+              <button type="button" class="code-copy" onclick="copyText('YYYYMMDD_HHMMSS__nama_asli.pick')">Copy</button>
+              YYYYMMDD_HHMMSS__nama_asli.pick
+            </div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Contoh: <code>20260715_081234__evt1.pick</code></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. PANEL FILTER & LIGHTBOX PNG -->
+      <section class="card doc-section" id="fp-png">
+        <h2><span class="num">6</span> Panel Filter & Lightbox Preview PNG</h2>
+        <p>Gunakan kombinasi scope <b>Hanya Slot Ada Event (>0)</b> + <b>Status: In Progress</b> agar fokus hanya pada slot yang belum selesai.</p>
+
+        <div class="shot">
+          <div class="shot-bar">
+            <div class="shot-dots"><span></span><span></span><span></span></div>
+            <span>Visual 4 — Screenshot Panel Filter & Pencarian</span>
+            <span>paneMonitoring</span>
+          </div>
+          <div class="shot-body">
+            <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:11px;margin-bottom:8px;">
+              <span class="fake-file ring">Hanya Slot Ada Event (>0) ▾</span>
+              <span class="fake-file">P3-MEQ ▾</span>
+              <span class="fake-file">In Progress ▾</span>
+              <span class="fake-file">2026-07-15</span>
+              <span class="fake-file">08:10 ▾</span>
+              <span class="btn small">Reset Tgl/Jam</span>
+              <span class="fake-file" style="min-width:150px;color:var(--muted);">Cari slot / file / picker...</span>
+            </div>
+            <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:11px;">
+              <span class="fake-file" style="flex:1;min-width:180px;overflow:hidden;text-overflow:ellipsis;">Drive: https://drive.google.com/drive/folders/...</span>
+              <span class="btn small">Buka Drive</span>
+              <span class="btn small">Import Progress JSON</span>
+              <span class="btn small">Export CSV</span>
+              <span class="btn small">Sync Cloud</span>
+              <span class="btn primary small">Export Progress JSON</span>
+            </div>
+          </div>
+          <div class="shot-caption">Baris atas memfilter slot berdasarkan scope, prioritas, status, tanggal, dan jam. Baris bawah mengatur URL folder Google Drive serta aksi Export/Import/Sync.</div>
+        </div>
+
+        <div class="shot">
+          <div class="shot-bar">
+            <div class="shot-dots"><span></span><span></span><span></span></div>
+            <span>Visual 5 — Screenshot Lightbox Preview PNG (FP_detection/)</span>
+            <span>fpModal</span>
+          </div>
+          <div class="shot-body">
+            <div class="lightbox-mock">
+              <div class="lb-head">
+                <div><strong>Slot 2026-07-15 08:10:00</strong><div style="font-size:10px;color:#64748b;">FP_detection/20260715_081000_det.png</div></div>
+                <div style="display:flex;gap:5px;"><span class="btn small">Buka Tab Baru</span><span class="btn dark small">Tutup (Esc)</span></div>
+              </div>
+              <div class="lb-body">
+                <div class="lb-wave">
+                  <svg viewBox="0 0 460 70" width="100%" height="64" xmlns="http://www.w3.org/2000/svg">
+                    <line x1="0" y1="35" x2="460" y2="35" stroke="#e2e8f0" stroke-width="1"/>
+                    <polyline fill="none" stroke="#0f172a" stroke-width="1.3"
+                      points="0,35 30,34 55,36 80,33 105,36 130,35 155,34 175,37 190,12 200,60 212,18 224,52 238,26 254,42 272,33 295,36 330,35 370,34 410,36 460,35"/>
+                    <line x1="188" y1="4" x2="188" y2="66" stroke="#ef4444" stroke-dasharray="3,3" stroke-width="1.2"/>
+                    <text x="192" y="13" font-size="9" fill="#ef4444" font-family="sans-serif" font-weight="bold">P-pick</text>
+                  </svg>
+                </div>
+              </div>
+              <div class="lb-foot">
+                <span>Gambar 1 dari 124</span>
+                <div style="display:flex;gap:6px;"><span class="btn small">← Sebelumnya</span><span class="btn small">Berikutnya →</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="shot-caption">Saat preview terbuka, gunakan tombol keyboard <kbd>←</kbd> / <kbd>→</kbd> untuk berpindah antar gambar dan <kbd>Esc</kbd> untuk menutup modal.</div>
+        </div>
+      </section>
+
+      <!-- 7. UPLOAD .PICK (assets/03-pick-lifecycle.png + MOCKUPS) -->
+      <section class="card doc-section" id="upload">
+        <h2><span class="num">7</span> Alur Upload <code>.pick</code> (< 3 MB), Validasi, Ganti & Hapus</h2>
+        <div class="callout warn">
+          <strong>Validasi Ganda (Browser & Server):</strong> Hanya file berekstensi <code>.pick</code> dengan ukuran <b>kurang dari 3 MB</b> yang diterima.
+        </div>
+
+        <figure class="doc-fig">
+          <img src="assets/03-pick-lifecycle.png" alt="Flowchart Siklus Hidup Upload File .pick" onclick="openLightbox(this.src)" />
+          <figcaption>
+            <span>Visual 6 — Flowchart siklus hidup file <code>.pick</code> (<code>assets/03-pick-lifecycle.png</code>).</span>
+            <span class="zoom-hint">🔍 Klik gambar untuk zoom</span>
+          </figcaption>
+        </figure>
+
+        <div class="shot">
+          <div class="shot-bar">
+            <div class="shot-dots"><span></span><span></span><span></span></div>
+            <span>Visual 7 — Screenshot Tabel Slot Multi-Event (#1 Aktif vs #2 Terkunci)</span>
+            <span>tbody</span>
+          </div>
+          <div class="shot-body">
+            <table class="m-table">
+              <thead><tr><th>Slot Waktu</th><th>Prioritas</th><th>MEQ</th><th>List Waktu MEQ</th><th>Upload per Event</th></tr></thead>
+              <tbody>
+                <tr class="m-ev-row m-edited">
+                  <td><b>2026-07-15</b><br><span style="color:var(--muted);font-size:10px;">08:10:00</span></td>
+                  <td><span class="badge b-P3">P3-MEQ</span></td>
+                  <td><span class="fake-file">2</span></td>
+                  <td>
+                    <div style="margin-bottom:3px;">#1 <span class="fake-file">08:12:34</span></div>
+                    <div>#2 <span class="fake-file" style="color:var(--muted);">HH:MM:SS</span></div>
+                  </td>
+                  <td>
+                    <div class="ev-up-row">
+                      <span style="min-width:60px;"><b>#1</b> 08:12:34</span>
+                      <span class="fake-file">Choose File</span>
+                      <span class="btn primary small">Upload</span>
+                    </div>
+                    <div class="ev-up-row" style="opacity:.55;">
+                      <span style="min-width:60px;"><b>#2</b> (isi jam)</span>
+                      <span class="fake-file">Choose File</span>
+                      <span class="btn small">Upload</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="shot-caption">Tombol Upload baris <code>#2</code> otomatis terkunci (disabled) sampai jam kejadian <code>#2</code> diisi dalam format <code>HH:MM:SS</code>.</div>
+        </div>
+
+        <div class="grid-2">
+          <div class="shot" style="margin:0;">
+            <div class="shot-bar">
+              <div class="shot-dots"><span></span><span></span><span></span></div>
+              <span>Visual 8 — Popup Validasi File</span>
+              <span>stageEventFile()</span>
+            </div>
+            <div class="shot-body">
+              <div class="modal-mock" style="border-color:#fca5a5;">
+                <strong style="color:#991b1b;">Format / Ukuran Ditolak</strong>
+                <p style="margin:6px 0 0;">Hanya file <code>.pick</code> dengan ukuran <b>< 3 MB</b> yang diterima. File non-<code>.pick</code> atau <code>≥ 3 MB</code> otomatis ditolak dan input di-reset.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="shot" style="margin:0;">
+            <div class="shot-bar">
+              <div class="shot-dots"><span></span><span></span><span></span></div>
+              <span>Visual 9 — Popup Konfirmasi Upload</span>
+              <span>triggerEventUpload()</span>
+            </div>
+            <div class="shot-body">
+              <div class="modal-mock">
+                <strong>Konfirmasi Upload</strong>
+                <p style="margin:6px 0;">Upload untuk <b>#1 (08:12:34)</b>?<br>Nama di Drive: <code>20260715_081234__evt1.pick</code></p>
+                <div style="text-align:right;"><span class="btn small">Batal</span> <span class="btn primary small">OK</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="shot">
+          <div class="shot-bar">
+            <div class="shot-dots"><span></span><span></span><span></span></div>
+            <span>Visual 10 — State Baris Upload (Sebelum → Sesudah #1 ✓ → Ganti / Hapus / Chip ×)</span>
+            <span>event-upload-row</span>
+          </div>
+          <div class="shot-body">
+            <div class="ev-up-row">
+              <span style="min-width:60px;"><b>#1</b> 08:12:34</span>
+              <span class="fake-file">Choose File</span>
+              <span class="btn primary small">Upload</span>
+              <span style="color:var(--muted);">← sebelum upload</span>
+            </div>
+            <div class="ev-up-row ok">
+              <span style="font-weight:700;min-width:60px;">#1 ✓</span>
+              <span class="fake-file">Choose File</span>
+              <span class="btn done small">Ganti</span>
+              <span class="btn danger small">Hapus</span>
+              <span>← sesudah upload</span>
+            </div>
+            <div style="margin-top:6px;">
+              <span class="chip">20260715_081234__evt1.pick <b style="color:#dc2626;">×</b></span>
+              <span style="font-size:11px;color:var(--muted);margin-left:6px;">(klik × untuk hapus dari dashboard & Drive)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="shot">
+          <div class="shot-bar">
+            <div class="shot-dots"><span></span><span></span><span></span></div>
+            <span>Visual 11 — Popup Hapus & Auto-Delete No Event (0)</span>
+            <span>deleteEventFile()</span>
+          </div>
+          <div class="shot-body">
+            <div class="grid-2">
+              <div class="modal-mock" style="border-color:#fca5a5;">
+                <strong style="color:#991b1b;">Konfirmasi Hapus File</strong>
+                <p style="margin:6px 0;">Hapus <code>20260715_081234__evt1.pick</code> dari dashboard dan pindahkan ke <b>Trash Drive</b>?</p>
+                <div style="text-align:right;"><span class="btn small">Batal</span> <span class="btn danger small">Hapus</span></div>
+              </div>
+              <div class="modal-mock" style="border-color:#fde68a;">
+                <strong style="color:#92400e;">Auto-Delete saat No Event (0)</strong>
+                <p style="margin:6px 0;">Seluruh angka event diubah ke <b>0</b>. Hapus otomatis semua file event di Drive dan ubah status menjadi <b>Skip</b>?</p>
+                <div style="text-align:right;"><span class="btn small">Batal</span> <span class="btn primary small">OK</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="shot-caption">Semua file yang dihapus atau ditimpa dipindahkan ke <b>Trash Google Drive</b> selama 30 hari sebelum dihapus permanen.</div>
+        </div>
+      </section>
+
+      <!-- 8. REKAPITULASI & GRAFIK -->
+      <section class="card doc-section" id="rekap">
+        <h2><span class="num">8</span> Tab Rekapitulasi & Grafik</h2>
+        <p>Tab ini menampilkan 3 grafik interaktif berbasis <b>Chart.js</b> beserta tabel persentase MEQ per tanggal dan indikator status baris.</p>
+
+        <div class="shot">
+          <div class="shot-bar">
+            <div class="shot-dots"><span></span><span></span><span></span></div>
+            <span>Visual 12 — Screenshot Tab Rekapitulasi, 3 Grafik Chart.js & Tabel</span>
+            <span>paneRecap</span>
+          </div>
+          <div class="shot-body">
+            <div class="chart-mock-grid" style="margin-bottom:12px;">
+              <div class="chart-mock"><h4>Status Slot Keseluruhan</h4><div class="donut"></div></div>
+              <div class="chart-mock">
+                <h4>Progress MEQ per Tanggal</h4>
+                <div class="bars">
+                  <div><div class="bar-col"><div style="height:25%;background:#f59e0b;"></div><div style="height:75%;background:#22c55e;"></div></div><div class="bar-lbl">07-15</div></div>
+                  <div><div class="bar-col"><div style="height:50%;background:#f59e0b;"></div><div style="height:50%;background:#22c55e;"></div></div><div class="bar-lbl">07-16</div></div>
+                  <div><div class="bar-col"><div style="height:80%;background:#f59e0b;"></div><div style="height:20%;background:#22c55e;"></div></div><div class="bar-lbl">07-17</div></div>
+                </div>
+              </div>
+              <div class="chart-mock">
+                <h4>Progress per Picker</h4>
+                <div class="bars">
+                  <div><div class="bar-col"><div style="height:85%;background:#2563eb;"></div></div><div class="bar-lbl">Ade</div></div>
+                  <div><div class="bar-col"><div style="height:60%;background:#2563eb;"></div></div><div class="bar-lbl">Amal</div></div>
+                  <div><div class="bar-col"><div style="height:40%;background:#2563eb;"></div></div><div class="bar-lbl">Toto</div></div>
+                </div>
+              </div>
+            </div>
+            <table class="m-table">
+              <thead><tr><th>Tanggal</th><th>Total Slot</th><th>MEQ</th><th>Done</th><th>In Progress</th><th>% Selesai</th></tr></thead>
+              <tbody>
+                <tr class="m-ev-row"><td><b>2026-07-15</b></td><td>144</td><td>12</td><td>9</td><td>3</td><td><b>75.0%</b></td></tr>
+                <tr class="m-edited"><td><b>2026-07-16</b></td><td>144</td><td>8</td><td>4</td><td>4</td><td><b>50.0%</b></td></tr>
+                <tr><td><b>2026-07-17</b></td><td>144</td><td>5</td><td>1</td><td>4</td><td><b>20.0%</b></td></tr>
+              </tbody>
+            </table>
+            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:11px;">
+              <span class="toast-mock">Tersimpan ke Sheets (1 slot)</span>
+              <span class="toast-mock">Path tersalin</span>
+              <span style="padding:2px 8px;border-radius:4px;background:var(--warn-bg);border:1px solid var(--warn-line);">Latar kuning = Slot ada event (>0)</span>
+              <span style="padding:2px 8px;border-radius:4px;border:2px solid #2563eb;">Border biru = Baru diedit user</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. DETAIL PERILAKU & FITUR KECIL DASHBOARD -->
+      <section class="card doc-section" id="sync-backup">
+        <h2><span class="num">9</span> Detail Perilaku & Fitur Kecil Dashboard</h2>
+        <div class="grid-2">
+          <div class="info-box"><b>1. Auto-Save Lokal + Auto-Push (0.8 detik)</b><br>Tersimpan langsung ke <code>localStorage</code> browser dan otomatis dikirim ke Google Sheets setelah jeda <b>0.8 detik</b>.</div>
+          <div class="info-box"><b>2. Prioritas Konflik Data (Cloud vs Lokal)</b><br>Saat klik <b>Sync Cloud</b>, timestamp <code>updatedAt</code> terbaru selalu menang agar pekerjaan teman tidak tertimpa.</div>
+          <div class="info-box"><b>3. Auto-Stamp Nama Picker</b><br>Kolom <b>Picker</b> yang kosong otomatis terisi nama user login saat mengedit slot atau upload file.</div>
+          <div class="info-box"><b>4. Aturan Ketat Status <code>Done</code></b><br>Tidak bisa menandai <b>Done</b> tanpa minimal <b>1 file <code>.pick</code></b>. Menghapus semua file otomatis menurunkan status ke <b>In Progress</b> / <b>Skip</b>.</div>
+          <div class="info-box"><b>5. Auto-Done Saat File Lengkap</b><br>Saat jumlah file terupload ≥ jumlah <code>MEQ</code>, status slot otomatis berubah menjadi <b>Done</b>.</div>
+          <div class="info-box"><b>6. Copy Path Lokal & Pagination (100/Hal)</b><br>Tombol <b>Copy</b> menyalin <code>./DP_Smartsolo_DP-set/YYYY-MM-DD/HHMMSS</code>. Tabel dibatasi <b>100 slot/halaman</b> agar browser tetap ringan.</div>
+        </div>
+      </section>
+
+      <!-- 10. FAQ -->
+      <section class="card doc-section" id="faq">
+        <h2><span class="num">10</span> FAQ & Troubleshooting (Klik untuk Buka)</h2>
+        <details class="faq" open>
+          <summary>Kenapa tombol Upload terkunci / abu-abu (disabled)?</summary>
+          <p>Isi dulu waktu kejadian event (format <code>HH:MM:SS</code>) pada kolom <b>List Waktu MEQ</b> untuk nomor event tersebut agar tombol upload aktif.</p>
+        </details>
+        <details class="faq">
+          <summary>Kenapa file saya ditolak saat dipilih?</summary>
+          <p>Sistem hanya mengizinkan file dengan ekstensi <code>.pick</code> dan ukuran kurang dari <b>3 MB</b>. Pastikan format dan ukuran file sudah sesuai.</p>
+        </details>
+        <details class="faq">
+          <summary>Kenapa tombol Hapus atau × gagal menghapus file di Google Drive?</summary>
+          <p>Pastikan <code>Kode.gs</code> sudah di-save dan di-deploy ulang melalui <b>Deploy → Manage deployments → Edit → Version: New version → Deploy</b>.</p>
+        </details>
+        <details class="faq">
+          <summary>Kenapa perubahan terbaru belum tampil di GitHub Pages?</summary>
+          <p>Tekan <kbd>Ctrl</kbd> + <kbd>F5</kbd> untuk hard refresh cache browser, atau buka halaman dengan tambahan parameter <code>?v=2</code> di akhir URL.</p>
+        </details>
+        <details class="faq">
+          <summary>Apakah file yang terhapus / terganti bisa dikembalikan?</summary>
+          <p>Bisa. Semua file yang dihapus lewat tombol <b>Hapus</b>, <b>×</b>, atau diganti lewat <b>Ganti</b> dipindahkan ke <b>Trash Google Drive</b> selama 30 hari.</p>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <!-- Lightbox Zoom Gambar PNG -->
+  <div id="imgLightbox" onclick="this.classList.remove('active')">
+    <img id="imgLightboxEl" src="" alt="Preview Besar" />
+  </div>
+
+  <button type="button" id="topBtn" title="Kembali ke atas" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+  <div id="helpToast">Tersalin</div>
+
+  <script>
+    const docSearch = document.getElementById("docSearch");
+    const searchStats = document.getElementById("searchStats");
+    const sections = [...document.querySelectorAll("section.doc-section")];
+    const themeToggle = document.getElementById("themeToggle");
+    const topBtn = document.getElementById("topBtn");
+    const readProgress = document.getElementById("readProgress");
+    const navLinks = [...document.querySelectorAll("#sidebarNav a")];
+    const helpToast = document.getElementById("helpToast");
+    const imgLightbox = document.getElementById("imgLightbox");
+    const imgLightboxEl = document.getElementById("imgLightboxEl");
+
+    window.openLightbox = (src) => {
+      imgLightboxEl.src = src;
+      imgLightbox.classList.add("active");
+    };
+
+    function showToast(msg) {
+      helpToast.textContent = msg;
+      helpToast.style.display = "block";
+      clearTimeout(window._ht);
+      window._ht = setTimeout(() => helpToast.style.display = "none", 1800);
+    }
+
+    window.copyText = (txt) => {
+      navigator.clipboard?.writeText(txt).then(() => showToast("Perintah disalin!"));
+    };
+
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      localStorage.setItem("kmj_docs_theme", t);
+      themeToggle.textContent = t === "dark" ? "☀️ Light" : "🌙 Dark";
+    }
+    applyTheme(localStorage.getItem("kmj_docs_theme") || "light");
+    themeToggle.onclick = () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+
+    docSearch.addEventListener("input", () => {
+      const q = docSearch.value.trim().toLowerCase();
+      let shown = 0;
+      sections.forEach(sec => {
+        const match = !q || sec.textContent.toLowerCase().includes(q);
+        sec.classList.toggle("hidden-by-search", !match);
+        if (match) shown++;
+      });
+      searchStats.style.display = q ? "block" : "none";
+      searchStats.textContent = `Menampilkan ${shown} dari ${sections.length} bagian untuk "${docSearch.value.trim()}"`;
+    });
+
+    document.addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        docSearch.focus();
+      }
+      if (e.key === "Escape") {
+        imgLightbox.classList.remove("active");
+      }
+    });
+
+    document.querySelectorAll("#btnCategoryTabs .pill-tab").forEach(tab => {
+      tab.onclick = () => {
+        document.querySelectorAll("#btnCategoryTabs .pill-tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        const cat = tab.dataset.cat;
+        document.querySelectorAll("#btnRefTable tbody tr").forEach(tr => {
+          tr.classList.toggle("hidden-row", cat !== "all" && tr.dataset.cat !== cat);
+        });
+      };
+    });
+
+    window.addEventListener("scroll", () => {
+      const sc = document.documentElement.scrollTop;
+      const h = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      readProgress.style.width = (h > 0 ? (sc / h) * 100 : 0) + "%";
+      topBtn.style.display = sc > 300 ? "block" : "none";
+
+      let currentId = sections[0]?.id;
+      sections.forEach(sec => {
+        if (!sec.classList.contains("hidden-by-search") && sec.getBoundingClientRect().top <= 130) {
+          currentId = sec.id;
+        }
+      });
+      navLinks.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + currentId));
+    });
+  </script>
+</body>
+</html>
